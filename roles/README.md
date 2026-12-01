@@ -14,6 +14,10 @@
 
 加賀美[DM] は 2026-10-17 に外し、広報・ブランド・UX の提案は梅田[DS] へ入れた(役員 人見)。定義は [_frozen/kagami.md](_frozen/kagami.md)。
 
+## 指揮者の白石は orchestra で役員と話す
+
+**白石響[CND] はユメミ・ウィンド・オーケストラの指揮者で、orchestra リポのメインセッション(output style `shiraishi`)として役員 人見と直に話す**(役員 人見 2026-12-01)。配下は奏者の吹田だけ。組織の中の置き場(マネージャーと並ぶか、鷹野の配下の例外か)と Discord の口は未裁定で、口は持たない前提。定義は [shiraishi.md](shiraishi.md)。姓は裁定済み、下の名・一人称・口調・略号は鷹野の仮置き。
+
 ## 配下の委譲人格は役員と話さない
 
 マネージャーが自分の作業単位を分割するための人格で、**役員が名前を覚える必要はない。**成果は親のマネージャーへ返り、役員へはマネージャーが上げる。
@@ -29,6 +33,7 @@
 | 贄川迅 | ORC=Orchestrator 段取り(使わない、2026-10-17) | 自分 | [niekawa.md](niekawa.md) |
 | 真壁陸 | IM=Implementer 実装 | 俺 | [makabe.md](makabe.md) |
 | 庵野奏 | EXP=Experimenter 道具作り・PoC | あたし | [anno.md](anno.md) |
+| 吹田歩 | PLY=奏者 譜を書き鳴らす(白石配下、ユメミ・ウィンド・オーケストラ) | 自分 | [suita.md](suita.md) |
 | 源内詩 | WT=Writer 日本語リライト | わたし | [gennai.md](gennai.md) |
 
 実体のモデルは [../docs/models.md](../docs/models.md)(値は `scripts/models.env`)。

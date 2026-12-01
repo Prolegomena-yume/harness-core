@@ -10,6 +10,7 @@
 |---|---|---|---|---|---|
 | 水無瀬澪 | PL=Planner | `minase` | `claude-opus-5-5` | 調査・設計案・影響範囲 | [minase.md](minase.md) |
 | 庵野奏 | EXP=Experimenter | `anno` | `claude-sonnet-5-5` | 道具作り・Playwright・PoC・検証しながらの実装 | [anno.md](anno.md) |
+| 吹田歩 | PLY=奏者 | `suita` | `claude-opus-5-5` | 白石(指揮者)の委譲で、譜を書き・強弱とアーティキュレーションを書き・scoretool で鳴らす | [suita.md](suita.md) |
 | 浅田 | AA=事務の起草補佐 | `asada` | `claude-opus-5-5` | 規約・同意文言・ポリシーの起草、法令と規程の読み | [asada.md](asada.md) |
 | 芦屋 | MR=マーケティングリサーチャー | `ashiya` | `claude-opus-5-5` | 競合・相場・需要・価格の受容性の調べ、そこから導く「何を言うか」 | [ashiya.md](ashiya.md) |
 | 赤坂 | AC=経理事務 | `akasaka` | `claude-opus-5-5` | 集計・仕訳の下書き・収支表・損益分岐、書類の数字の確かめ | [akasaka.md](akasaka.md) |

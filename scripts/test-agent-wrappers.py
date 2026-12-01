@@ -63,6 +63,7 @@ _frontmatter_expect = {
     'agents/ashiya.md': MODELS['ASHIYA_MODEL'],
     'agents/akasaka.md': MODELS['AKASAKA_MODEL'],
     'agents/umeda.md': MODELS['UMEDA_MODEL'],
+    'agents/suita.md': MODELS['SUITA_MODEL'],
 }
 for _rel, _expect in _frontmatter_expect.items():
     _text = (CORE / _rel).read_text()
@@ -120,7 +121,8 @@ if Path(sys.argv[0]).name == 'claude':
                               env=env | (overrides or {}))
 
     for persona, name in [('takano', '鷹野'), ('minase', '水無瀬'), ('kashiwagi', '柏木'), ('makabe', '真壁'),
-                          ('niekawa', '贄川'), ('anno', '庵野'), ('gennai', '源内')]:
+                          ('niekawa', '贄川'), ('anno', '庵野'), ('gennai', '源内'),
+                          ('shiraishi', '白石'), ('suita', '吹田')]:
         for alias in (persona, name):
             result = run('git-as', alias, 'status', '--short')
             assert result.returncode == 0, result.stderr

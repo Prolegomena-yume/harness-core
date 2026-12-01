@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo '使い方: git-as <takano|minase|kashiwagi|makabe|niekawa|anno|gennai|omuro|ohashi|azabu|kagami|sakurai|yamashita|asada|ashiya|akasaka|umeda|鷹野|水無瀬|柏木|真壁|贄川|庵野|源内|御室|大橋|麻布|加賀美|桜井|山下|浅田|芦屋|赤坂|梅田> <git 引数...>'; }
+usage() { echo '使い方: git-as <takano|minase|kashiwagi|makabe|niekawa|anno|gennai|omuro|ohashi|azabu|kagami|sakurai|yamashita|asada|ashiya|akasaka|umeda|shiraishi|suita|鷹野|水無瀬|柏木|真壁|贄川|庵野|源内|御室|大橋|麻布|加賀美|桜井|山下|浅田|芦屋|赤坂|梅田|白石|吹田> <git 引数...>'; }
 if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then usage; exit 0; fi
 [ "$#" -ge 2 ] || { usage >&2; exit 2; }
 case "$1" in
@@ -21,6 +21,8 @@ case "$1" in
   ashiya|芦屋) persona=ashiya; role_name=芦屋 ;;
   akasaka|赤坂) persona=akasaka; role_name=赤坂 ;;
   umeda|梅田) persona=umeda; role_name=梅田 ;;
+  shiraishi|白石) persona=shiraishi; role_name=白石 ;;
+  suita|吹田) persona=suita; role_name=吹田 ;;
   *) echo "エラー: 不正な役: $1" >&2; exit 2 ;;
 esac
 shift
