@@ -82,4 +82,39 @@ mkwt "$sbx/wt6"; DLEAM_SEED_OFF=1 "$SEEDSH" place "$sbx/wt6"; chk "DLEAM_SEED_OF
 for f in claude-makabe.sh claude-kashiwagi.sh; do
   chk "$f に place の呼びが 1 つ" [ "$(grep -c 'dleam-build-seed.sh" place' "$core/scripts/$f")" -eq 1 ]
 done
+
+# 9. make: 合っている種は作り直さない・fetch する・Cargo.lock を変えた枝で place を繰り返しても build が増えない
+cat > "$sbx/bin/systemd-run" <<'S'
+#!/usr/bin/env bash
+# 偽の systemd-run: --user --scope -q -p X ... の後ろの command をそのまま実行する
+while [ $# -gt 0 ]; do case "$1" in --user|--scope|-q) shift;; -p) shift 2;; *) break;; esac; done
+exec "$@"
+S
+cat > "$sbx/bin/cargo" <<'S'
+#!/usr/bin/env bash
+# 偽の cargo build: 呼ばれた記録を残し、target/<profile>/deps に rlib を作る
+echo "$PWD $*" >> "$CARGO_CALLS"
+p=debug; for a in "$@"; do [ "$a" = --release ] && p=release; done
+mkdir -p "target/$p/deps" "target/$p/.fingerprint" "target/$p/build"; echo x > "target/$p/deps/liba.rlib"
+S
+chmod +x "$sbx/bin/systemd-run" "$sbx/bin/cargo"
+export CARGO_CALLS="$sbx/cargo.calls"; : > "$CARGO_CALLS"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+git init -q --bare "$sbx/origin.git"; git init -q -b staging "$sbx/up"
+mkdir -p "$sbx/up/host/src" "$sbx/up/guest" "$sbx/up/scripts"; printf '[package]\nname="wbxcore"\n' > "$sbx/up/host/Cargo.toml"; echo lock-A > "$sbx/up/host/Cargo.lock"; touch "$sbx/up/guest/g" "$sbx/up/scripts/s"
+git -C "$sbx/up" add -A; git -C "$sbx/up" commit -q -m a; git -C "$sbx/up" push -q "$sbx/origin.git" staging
+git clone -q "$sbx/origin.git" "$sbx/clone"
+export DLEAM_CORE_REPO="$sbx/clone" DLEAM_BUILD_SEED_DIR="$sbx/seed2"
+"$SEEDSH" make 2>/dev/null; chk "make: 初回は debug と release の 2 回 build" [ "$(wc -l < "$CARGO_CALLS")" -eq 2 ]
+"$SEEDSH" make 2>"$sbx/err-m2"; chk "make: 合っている種は何もせず抜ける(build が増えない)" [ "$(wc -l < "$CARGO_CALLS")" -eq 2 ] && grep -q '作らない' "$sbx/err-m2"
+# 枝が Cargo.lock を変えた worktree で place を 2 回(裏の make が build しない)
+mkwt "$sbx/wt9"; echo lock-BRANCH > "$sbx/wt9/host/Cargo.lock"
+"$SEEDSH" place "$sbx/wt9" 2>/dev/null; sleep 2; flock -w 30 "$DLEAM_BUILD_SEED_DIR/.lock" true
+"$SEEDSH" place "$sbx/wt9" 2>/dev/null; sleep 2; flock -w 30 "$DLEAM_BUILD_SEED_DIR/.lock" true
+chk "枝の Cargo.lock が違う worktree で place を 2 回: make が build しない" [ "$(wc -l < "$CARGO_CALLS")" -eq 2 ]
+# upstream の staging が進んだら fetch して作り直す
+echo lock-B > "$sbx/up/host/Cargo.lock"; git -C "$sbx/up" commit -qam b; git -C "$sbx/up" push -q "$sbx/origin.git" staging
+"$SEEDSH" make 2>/dev/null; chk "make: staging が進んだら fetch して 2 本作り直す" [ "$(wc -l < "$CARGO_CALLS")" -eq 4 ]
+# 途中で殺された swap(<p> が無く <p>.old だけ)を取り戻す
+mv "$sbx/seed2/debug" "$sbx/seed2/debug.old"; "$SEEDSH" make 2>/dev/null; chk "make: debug.old だけが残った形を取り戻す" [ -f "$sbx/seed2/debug/.dleam-seed-stamp" ] && [ "$(wc -l < "$CARGO_CALLS")" -eq 4 ]
 echo "1..$n"; [ "$fail" -eq 0 ] && echo "ALL OK" || { echo "FAILED"; exit 1; }

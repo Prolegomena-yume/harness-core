@@ -12,7 +12,7 @@
 #   - place は何があっても exit 0(便の立ち上げを止めない)。種が無い・壊れている・別 filesystem・stamp が合わない、は 1 行の知らせだけ。
 #   - hardlink にするのは deps/ の *.rlib・*.rmeta・*.so と build-script の実行物だけ(関門の結果、result-anno-1202b.md)。
 #     .fingerprint/・build/ のそれ以外・.d・.cargo-lock 類は実 copy で置く(cargo が build script の再実行でその場書きするため)。
-#   - make は flock で 2 本同時に作らない。build は systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=2G の中。
+#   - make は fetch の後、今の種が $REF の Cargo.lock と rustc に合う profile は作らない(枝が Cargo.lock を変えていても空回りしない)。flock で 2 本同時に作らない。build は systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=2G の中。
 #
 # env:
 #   DLEAM_BUILD_SEED_DIR   種の置き場(既定 ~/.cache/dleam-build-seed)
@@ -44,6 +44,23 @@ cmd_make() {
   command -v systemd-run >/dev/null 2>&1 || { note "make: systemd-run が無い、上限なしでは build しない"; return 1; }
   [ -d "$REPO/.git" ] || [ -f "$REPO/.git" ] || { note "make: $REPO が git リポジトリでない"; return 1; }
 
+  # 途中で殺された swap の取り戻し(<p> が無く <p>.old だけが残った形)
+  local q
+  for q in "${PROFILES[@]}"; do [ -d "$SEED_DIR/$q" ] || { [ -d "$SEED_DIR/$q.old" ] && mv "$SEED_DIR/$q.old" "$SEED_DIR/$q"; }; done
+  # 古い origin/staging で作り続けないため 1 回 fetch(落ちても続ける)
+  git -C "$REPO" fetch -q origin staging 2>/dev/null || note "make: fetch が落ちた、手元の $REF で続ける"
+  # 今の種が $REF の Cargo.lock と rustc に合っていれば、その profile は作らない(便の枝が Cargo.lock を変えていても空回りしない)
+  local want_lock want_rustc todo=()
+  want_lock="$(git -C "$REPO" show "$REF:host/Cargo.lock" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+  want_rustc="$(cd "$REPO" && rustc -V 2>/dev/null)"
+  [ -n "$want_rustc" ] && git -C "$REPO" cat-file -e "$REF:host/Cargo.lock" 2>/dev/null || { note "make: $REF の host/Cargo.lock か rustc が引けない"; return 1; }
+  for q in "${PROFILES[@]}"; do
+    if [ -f "$SEED_DIR/$q/$STAMP_NAME" ] && [ "$(sed -n 1p "$SEED_DIR/$q/$STAMP_NAME")" = "$want_lock" ] && [ "$(sed -n 2p "$SEED_DIR/$q/$STAMP_NAME")" = "$want_rustc" ]; then
+      note "make: $q の種は $REF に合っている、作らない"
+    else todo+=("$q"); fi
+  done
+  [ "${#todo[@]}" -eq 0 ] && return 0
+
   local work="$SEED_DIR/.work"
   rm -rf "$work"; mkdir -p "$work"
   # 作業木を増やさず(git worktree に登録しない)、ref の host/ だけを取り出す。
@@ -51,7 +68,7 @@ cmd_make() {
   [ -f "$work/host/Cargo.lock" ] || { note "make: $REF に host/Cargo.lock が無い"; rm -rf "$work"; return 1; }
 
   local p rc=0
-  for p in "${PROFILES[@]}"; do
+  for p in "${todo[@]}"; do
     local flag=""; [ "$p" = release ] && flag="--release"
     note "make: $p を build($REF、systemd-run の上限 8G/swap 2G)"
     ( cd "$work/host" && systemd-run --user --scope -q -p MemoryMax=8G -p MemorySwapMax=2G \
