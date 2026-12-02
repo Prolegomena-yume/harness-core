@@ -480,6 +480,10 @@ if [ "$dry_run" -eq 1 ]; then
   exit 0
 fi
 
+# dleam-core の worktree なら、依存を作り終えた種を host/target へ置く(1 回目の build を速くする)。
+# 何があっても便は止めない(place は exit 0、ここでも || true)。作業ルートが dleam-core でなければ place は何もしない。
+if [ -x "$CORE/scripts/dleam-build-seed.sh" ]; then "$CORE/scripts/dleam-build-seed.sh" place "$root" || true; fi
+
 # status は NUL 区切りの record(lib/git-run-diff.sh の git_status_records)にして run_dir のファイルへ置く ── bash 変数は NUL を持てず、
 # 改行区切りだと引用符付きパス・改名・空の status(clean)で path を切り損ねる(2026-10-03 の exit 1 の原因)。
 git_status_records "$root" > "$run_dir/pre_status.z"
