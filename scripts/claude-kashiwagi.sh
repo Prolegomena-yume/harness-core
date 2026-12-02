@@ -521,6 +521,10 @@ if [ "$dry_run" -eq 1 ]; then
   exit 0
 fi
 
+# dleam-core の worktree なら、依存を作り終えた種を host/target へ置く(1 回目の build を速くする)。
+# 何があっても便は止めない(place は exit 0、ここでも || true)。作業ルートが dleam-core でなければ place は何もしない。
+if [ -x "$CORE/scripts/dleam-build-seed.sh" ]; then "$CORE/scripts/dleam-build-seed.sh" place "$root" || true; fi
+
 declare -A pre_prot_head=()
 if [ "$git_repo" -eq 1 ]; then
   # status は NUL 区切りの record(lib/git-run-diff.sh)で比べる ── 改行区切りの comm -3 は、起動時に汚れた作業木を
