@@ -140,6 +140,12 @@ forbidden_prefixes = [
     os.path.realpath(os.path.expanduser("~/bin")),
 ]
 
+# 走らせるだけの道具(書き込み先ではない)。binbox は tech の下に在り、試しの台を立てる唯一の口
+# (役員 人見 2026-11-28「試験を母艦でやるのやめなよ」)。完全一致だけ通す。dir や他の file は従来どおり断る。
+allowed_exec = {
+    os.path.normpath(os.path.expanduser("~/canonical/tech/_drafts/dleam/25-rust-core/binbox/binbox")),
+}
+
 tokens = re.findall(r'(?:~|/)[^\s\'"|;&<>]+', cmd)
 for tok in tokens:
     tok = tok.rstrip(").,;")
@@ -148,6 +154,8 @@ for tok in tokens:
         continue
     norm = os.path.normpath(path)
     if norm == root or norm.startswith(root + os.sep):
+        continue
+    if norm in allowed_exec:
         continue
     for prefix in forbidden_prefixes:
         if norm == prefix or norm.startswith(prefix + os.sep):
