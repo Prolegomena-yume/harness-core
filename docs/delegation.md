@@ -85,6 +85,16 @@ model と effort の値は `scripts/models.env`、モデルの特性と配役の
 - **タイムアウトで止まった便の引き継ぎ** ── 書きかけを `git-as 真壁` で commit に残し、Opus の真壁に「読んで、合っていれば使い、違えば直す」の引き継ぎ BRIEF で渡す(10-13)
 - **ゲート 2 の P0 を直すラウンド** ── `claude-makabe --p0`(opus high、値は models.env の `MAKABE_CLAUDE_P0_MODEL` / `_EFFORT`。役員 人見 2026-10-11)
 
+- **Hydrogen・Sonnet・Opus の使い分け**(役員 人見 2026-12-08)── Hydrogen(agy の Gemini 4)は中身が決まった便(置き換え、日本語で書き切った実装をコードにする)。速く、壁時計が縮む。Sonnet は簡単な実装に絞る(安いが、結局 Opus より遅くなる)。Opus は判断が要る便、難しく自走が要る便、Hydrogen では不安な便。Hydrogen の口は契約 tech `_contract/2026-12-08_02` の M1 で作る
+
+## 柏木の model は真壁の対ベンダー
+
+**柏木は、真壁と違う会社の model で起こすのを既定にする。**真壁が Opus・Sonnet なら柏木は Neon(agy の Gemini 4)、真壁が Hydrogen なら柏木は Opus。Claude の枠が多いので、Opus どうしの組み合わせも運用では許す(役員 人見 2026-12-08「極力、柏木は真壁の対ベンダーで起こす。Opus実装ならneon、Hydrogen実装ならOpus」)。Neon の口は契約 tech `_contract/2026-12-08_02` の M1 で作り、それまでは Opus。
+
+## フロントだけの便はゲートを掛けない
+
+**画面(フロント)だけを替える便には、柏木のゲート 2 を掛けない。**鷹野の検収と、その便の test だけで卓へ入れる(役員 人見 2026-12-08「フロントのみの実装はゲート不要」)。API・認可・データの形・計量・設定に 1 か所でも触れる便は、フロントだけと数えない。
+
 ## 1 便の流れ ── ゲートは 1 回、検収は鷹野
 
 1. **鷹野が BRIEF を書く**(ファイル)。worktree は基点(本番に出すリポは `staging`、ほかは main)から鷹野が切る ── claude-makabe は main / master / staging / canon の上では起動しない。tech(origin が company/tech)も作業ルートにしない
