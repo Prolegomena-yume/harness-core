@@ -166,7 +166,7 @@ ls ~/.orch/*/UNDELIVERED 2>/dev/null   # 未回収の成果
 
 **設定は起動時に一度だけ解決する。**`orch.sh` が `.harness.json` の `orch` セクションを読み、実行体・モデル・effort・token の実値を `$WORK.prompts/roster.json` へ焼く。**段ごとに `.harness.json` を探しに行かせない** ── 途中で設定が変わっても走行中の鎖は一貫する。`--rounds` を明示すれば `orch.defaultRounds` より優先する。**`orch.implementer.tokenFile` が引けなければ明示エラーで止まる**(既定値を持たせない)。
 
-**`--no-launch` で配置だけ検算できる。**作業域と roster の用意までやって turn=1 を起こさない。
+**`--no-launch` で配置だけ検証できる。**作業域と roster の用意までやって turn=1 を起こさない。
 
 **role を bg で立てる場合のテンプレート。**
 

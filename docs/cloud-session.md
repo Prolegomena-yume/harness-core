@@ -12,7 +12,7 @@ tech の `.claude/settings.json` の SessionStart の最初の command が、`CL
 - keiei を `~/canonical/keiei` へ浅く clone する(MEMORY.md を文脈に入れるため、下の節)。終わりに `bootstrap-done` のフラグを置く。memory の同期の起点を置いて 1 回走らせる(下の節)
 - musearch を `~/yumemism_repo/musearch` へ clone する。**母艦の置き場と同じパスにしたのは、BRIEF や docs の絶対パスと「tech の兄弟」という形をそのまま通すため。**clone は hook の中でする ── setup script には API credential が付かず、Forgejo の private が取れない
 
-- yumemi を `~/yumemism_repo/yumemi` へ Forgejo の `satellite/yumemi` から clone する(musearch の兄弟、framework の正典を読む口)。`cloud-bridge` は yumemi に read。**GitHub のミラー `canon-ical/yumemi` は手動 push で遅れることがあり(2026-09-30 に 0.11.6 で止まっていた)、使わない**
+- yumemi を `~/yumemism_repo/yumemi` へ Forgejo の `satellite/yumemi` から clone する(musearch の兄弟、framework の正典を読む入口)。`cloud-bridge` は yumemi に read。**GitHub のミラー `canon-ical/yumemi` は手動 push で遅れることがあり(2026-09-30 に 0.11.6 で止まっていた)、使わない**
 - **yumemi 0.12 から生成器は本体の module `yumemi/gen` で Hex に載り、app の lock の版が走る。**musearch が 0.12 系に上がった後は `cd api && gleam run -m yumemi/gen -- . ..` で起こし、yumemi の clone も旧 package `yumemi_gen` も要らない。musearch が 0.11 系の間(段 D の merge まで)は、従来どおり clone の tag から起こす(2026-10-12、0.12.0 の publish)
 - **tech と musearch の worktree に Forgejo の remote `forgejo`(`https://git.yumemism.com/company/tech.git`、`business/musearch.git`)を足す(fetch はしない、冪等、push 先は変えない ── cloud-pr は URL を直に指す)。**cloud の tech の origin は GitHub のミラーで、`discord/session-post` が git.yumemism.com の remote を見て #session の URL の repo path を決めるため、無いと `Prolegomena-yume/tech` に崩れる(2026-10-01 実機)
 - **`CLAUDE_ENV_FILE` に `export TZ=Asia/Tokyo` を足す**(zoneinfo が無い VM では `JST-9`)。cloud の VM は TZ が UTC で、締めのサマリ名の日付が JST とずれる(JST 10-01 02:16 が `2026-09-30_08` になった)。**効くのは Claude の Bash tool の各コマンドだけで、hook と MCP には渡らない(公式)**が、日付を決めるのは close-session の Bash で、hook の `date` は epoch と `-u` だけ。母艦では `CLAUDE_CODE_REMOTE` が真のときしか走らないので何も変わらない
@@ -39,7 +39,7 @@ tech の `.claude/settings.json` の SessionStart の最初の command が、`CL
 
 **人見の GUI の手順(cloud 環境の設定、1 回だけ)。**値は画面にも会話にも出さない。
 
-1. 母艦で値をクリップボードへ写す: `DISPLAY=:0 xclip -selection clipboard < ~/.config/harness/claude-cloud-ymos.header-value.json`(母艦のデスクトップは X11。`wl-copy` は Wayland の口が無く落ちる)。貼ったら `printf '' | DISPLAY=:0 xclip -selection clipboard` で消す。ファイルは開かない・`cat` しない
+1. 母艦で値をクリップボードへ写す: `DISPLAY=:0 xclip -selection clipboard < ~/.config/harness/claude-cloud-ymos.header-value.json`(母艦のデスクトップは X11。`wl-copy` は Wayland のソケットが無く落ちる)。貼ったら `printf '' | DISPLAY=:0 xclip -selection clipboard` で消す。ファイルは開かない・`cat` しない
 2. cloud 環境の設定画面(tech を起こす環境)で「API credentials」に 1 本足す。**名前**: `ymos-dispatch`(何でもよい。git.yumemism.com 用の既存の 1 本とは別)。**Allowed websites**: `dispatch.yumemism.com`。**Custom headers**: 名前 `Authorization`、**Prefix は空**、値はクリップボードの中身をそのまま貼る(1 行の JSON `{"cf-access-client-id":…,"cf-access-client-secret":…}`)
 3. 保存する。**保存後は編集できず、差し替えは削除して登録し直す**(公式)。値を替えるとき(token の Refresh・失効のあと)はこの手順を繰り返す。環境変数は足さない(`YMOS_CREDENTIAL=proxy` は wrapper が持つ)
 4. 新しいセッションを起こし、cloud の端末で `ymos whoami` が `via: proxy` を返し、`ymos cal` が通ることを確かめる。`session-post` の実投稿はその後(本物の #session に流れる)
@@ -85,8 +85,8 @@ tech の `.claude/settings.json` の SessionStart の最初の command が、`CL
 **`additionalContext` は hook ごと・欄ごとに 10,000 字が上限で、超えると Claude Code が退避ファイルと先頭 2,000 字のプレビューに差し替える**(公式の hooks の仕様、上限は変えられない)。人見の実測(2026-09-30)では、tech(9,116 字)と keiei(2,351 字)と session-init(1,558 字)を 1 本の欄に足して 10,000 字を超え、keiei 分が文脈に見えなかった。そこで **1 本の hook の出力を 9,500 字以下に保つ**(`CTX_MAX_CHARS`、字数は UTF-16 の単位で数える)。
 
 - **SessionStart の hook は 5 本。**(a) 今までの cloud 分岐(submodule 取得 → cloud-bootstrap.sh → session-init.sh。memory は足さない)、session-install.sh、(b1) `cloud-memory-inject.sh tech-1`、(b2) `tech-2`、(c) `keiei`。母艦では (b)(c) は `CLAUDE_CODE_REMOTE` を見て何も出さず exit 0(約 1 ms)
-- **tech の索引は 1 本で 9,500 字を超えうる(増える)ので、行単位で前半・後半に割る。**割れ目は `## ` 見出しのうち前半と後半の長い方が最短になるもの。見出しで収まらなければ任意の行で割る。枠の半分に収まる小さな索引なら前半 1 本に全部入れて後半は空。割り方は決定的で、tech-1 と tech-2 は同じ入力から同じ割れ目を計算する(2026-09-30 の実物は 4,759 字 / 4,749 字)
-- **3 本目が要る大きさ**(どちらかの hook の枠を超える)になったら、両方の頭に「索引が大きすぎる、整理が要る」を出し、枠に収まらない行は載せずに「N 行を載せていない」と書く。そのときは MEMORY.md を整理する(古い項目を畳む)
+- **tech の索引は 1 本で 9,500 字を超えうる(増える)ので、行単位で前半・後半に割る。**割れ目は `## ` 見出しのうち前半と後半の長い方が最短になるもの。見出しで収まらなければ任意の行で割る。上限の半分に収まる小さな索引なら前半 1 本に全部入れて後半は空。割り方は決定的で、tech-1 と tech-2 は同じ入力から同じ割れ目を計算する(2026-09-30 の実物は 4,759 字 / 4,749 字)
+- **3 本目が要る大きさ**(どちらかの hook の上限を超える)になったら、両方の頭に「索引が大きすぎる、整理が要る」を出し、上限に収まらない行は載せずに「N 行を載せていない」と書く。そのときは MEMORY.md を整理する(古い項目を畳む)
 - **`cloud-memory-inject.sh` は待つ。**同じ matcher の hook は並列に走るので、(1) `_core` が現れるまで(submodule 取得は (a) の中)を settings の command が最長 60 秒(`# END` の行が読めるまで。書きかけを実行しない)、(2) cloud-bootstrap.sh の完了を最長 90 秒待つ。完了は bootstrap が終わりに置く `~/.cache/harness-cloud/bootstrap-done` の mtime が、この hook の起動時刻以降であることで読む(resume / compact で前回のフラグが残っていても素通りしない)。**keiei を自分で clone せず待つ方を採ったのは、bootstrap の clone と同じ dir に 2 本走ると半端な clone を読みうるため、また tech の索引を Forgejo の main の memory を取り込んだ後で読むためにも同じフラグが使えるため。**待ちきれなければ「間に合わなかった」旨を 1 行添え、手元にあるものだけを出す(exit 0)
 - 書き込み先は tech 側(`~/canonical/tech/.claude/memory`、clone への symlink 経由)。keiei の memory は cloud から書かない
 - **cloud のセッションは自分では branch に `.claude/memory` や `_sessions/` を commit しない**(Stop の memory-sync が Forgejo の main へ直接上げ、Anthropic の Stop 検査のための branch への commit・push も memory-sync が打つ。前の節)

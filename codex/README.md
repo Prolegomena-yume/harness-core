@@ -2,7 +2,7 @@
 
 **柏木・贄川・真壁・水無瀬を人格付きの Codex 実行体として起動する定義。**主経路は 贄川[ORC]の段取り → 真壁[IM]の実装で、柏木[CM]はレビュー専任として贄川から 2 回呼ばれる(2026-09-18 改編、役員 人見。手順の正典は [../docs/delegation.md](../docs/delegation.md))。
 
-**贄川の主経路は Kimi K3、水無瀬の主経路は Claude。**ここの `codex-niekawa` と `codex-minase` はそれぞれ枠切れ時の副経路。
+**贄川の主経路は Kimi K3、水無瀬の主経路は Claude。**ここの `codex-niekawa` と `codex-minase` はそれぞれクォータ切れ時の副経路。
 
 ## 人格一覧
 
@@ -19,9 +19,9 @@
 
 4人とも commit は `git-as <役>` で自分の名義・作業 branch にだけ。push、`main` 直接 commit、`.git/` の直接操作を禁止する。
 
-## 柏木は巡ループを持たない、贄川が持つ
+## 柏木はラウンドループを持たない、贄川が持つ
 
-**柏木は `--no-loop` で 1 ゲート 1 session。**巡ループ(`verdict.md` を読んで次の巡を新 session で起こす形)は贄川の側にある ── 段取りが贄川へ移ったため(2026-09-18)。柏木の巡ループは `--rounds` を明示したときだけ立つ。
+**柏木は `--no-loop` で 1 ゲート 1 session。**ラウンドループ(`verdict.md` を読んで次のラウンドを新 session で起こす形)は贄川の側にある ── 段取りが贄川へ移ったため(2026-09-18)。柏木のラウンドループは `--rounds` を明示したときだけ立つ。
 
 **真壁を起こすのは贄川で、`spawn_agent` を使わず `codex-makabe` を Bash / exec から叩く。**トップレベル session になるので `--resume` が効き、並列は worktree で切る。`.codex/agents/makabe.toml`(installer の `--consumer` が生成)は spawn_agent 経路のために残してある。
 

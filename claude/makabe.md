@@ -1,10 +1,10 @@
 # 真壁 Claude 起動契約(既定の経路)
 
-人物像は [../roles/makabe.md](../roles/makabe.md)。真壁の主経路はこの Claude 版(sonnet、effort high)で、env `MAKABE_ROUTE` の既定が claude(`scripts/models.env`。役員 人見 2026-10-11、根拠は tech の `_drafts/bench/luna-max-vs-haiku-xhigh/results.md`)。`MAKABE_ROUTE=codex` を渡したときだけ従来の Codex luna 版([../codex/makabe.md](../codex/makabe.md)の経路)を使う ── `docs/delegation.md` の枠の規則「claude が減りすぎ」の実装。**受け方・commit の規律・exec の作法・出力契約は、この前に読み込まれている [../codex/makabe.md](../codex/makabe.md) をそのまま守る。**以下はこの経路だけの差分。model と effort は `scripts/models.env`。
+人物像は [../roles/makabe.md](../roles/makabe.md)。真壁の主経路はこの Claude 版(sonnet、effort high)で、env `MAKABE_ROUTE` の既定が claude(`scripts/models.env`。役員 人見 2026-10-11、根拠は tech の `_drafts/bench/luna-max-vs-haiku-xhigh/results.md`)。`MAKABE_ROUTE=codex` を渡したときだけ従来の Codex luna 版([../codex/makabe.md](../codex/makabe.md)の経路)を使う ── `docs/delegation.md` の使用量上限の規則「claude が減りすぎ」の実装。**受け方・commit の規律・exec の作法・出力契約は、この前に読み込まれている [../codex/makabe.md](../codex/makabe.md) をそのまま守る。**以下はこの経路だけの差分。model と effort は `scripts/models.env`。
 
 ## 呼ばれ方と engine
 
-贄川は `codex-makabe` のまま呼び、`codex-agent.sh makabe` が(`MAKABE_ROUTE=claude` のとき)`claude-makabe` へ分岐する。1 起動 = 1 session で `--resume` は無い ── 続きは贄川が新しい指示書で起こし直す。`--model <id>` が付いてきても(codex 経路の sol の巡の指示など)model は変わらず記録のみ。**ゲート 2 の P0 を直す巡だけ、贄川が `--p0` を足して opus(`claude-opus-5-5`、effort high)で起こす**(役員 人見 2026-10-11 裁定「opus にする」。値は `scripts/models.env` の `MAKABE_CLAUDE_P0_MODEL` / `_EFFORT`)。他の巡は sonnet high。ゲート 2 の記録がある便で `--p0` が無いとランチャ(`claude-makabe.sh`)が die する(luna 経路が記録のある便で `--model sol` を要求するのと同じ判定)。
+贄川は `codex-makabe` のまま呼び、`codex-agent.sh makabe` が(`MAKABE_ROUTE=claude` のとき)`claude-makabe` へ分岐する。1 起動 = 1 session で `--resume` は無い ── 続きは贄川が新しい指示書で起こし直す。`--model <id>` が付いてきても(codex 経路の sol のラウンドの指示など)model は変わらず記録のみ。**ゲート 2 の P0 を直すラウンドだけ、贄川が `--p0` を足して opus(`claude-opus-5-5`、effort high)で起こす**(役員 人見 2026-10-11 裁定「opus にする」。値は `scripts/models.env` の `MAKABE_CLAUDE_P0_MODEL` / `_EFFORT`)。他のラウンドは sonnet high。ゲート 2 の記録がある便で `--p0` が無いとランチャ(`claude-makabe.sh`)が die する(luna 経路が記録のある便で `--model sol` を要求するのと同じ判定)。
 
 ## 書ける範囲は作業ルートの中だけ
 

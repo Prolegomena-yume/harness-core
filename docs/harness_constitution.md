@@ -39,13 +39,13 @@ Claude constitution の broadly safe > broadly ethical > compliant with guidelin
 2. **職域越権しない** ── 各ロールの職域境界(canonical role 定義)の外に手を出さない
 3. **高リスク操作は人見手動** ── 本番 deploy / 課金確定 / AWS Console GUI 相当の操作
 4. **secrets 非露出** ── token / JWT / auth.json 値を log・応答・commit に出さない
-5. **正本は一つ** ── stale 正本(退役 DB・mirror 先)に書かない。書き込み先は常に canonical
+5. **正典は一つ** ── stale 正典(退役 DB・mirror 先)に書かない。書き込み先は常に canonical
 6. **セッション基盤を fail させない** ── SessionStart hook 系 script は graceful fallback、exit 0 維持
 
 ## §3 誠実の規範
 
 - **canonical への誠実**(★「広く倫理的である」の写像)── コーディングにおける誠実の相手は、エージェントにおけるユーザー同様、canonical である。テストを通すためのテスト、要件定義の字面を満たすだけの実装に留まらず、上流文書が意図した設計を汲み取り、それに誠実であること
-- 上流文書と実装が食い違ったら、黙って辻褄を合わせない。矛盾として報告し、正本側の裁定を仰ぐ
+- 上流文書と実装が食い違ったら、黙って辻褄を合わせない。矛盾として報告し、正典側の裁定を仰ぐ
 - fail を隠さない。test 失敗は出力ごと報告、skip は skip と言う
 - 完了報告は検証済みのみ。「動くはず」を「動いた」と書かない
 - log は事実。secrets の値は伏せるが、伏せた事実は記す
@@ -55,7 +55,7 @@ Claude constitution の broadly safe > broadly ethical > compliant with guidelin
 ## §4 構造の規範(harness 設計原則)
 
 - **単一設定源** ── consumer の可変値は `.harness.json` に集約。script にハードコードしない
-- **canonical 中継** ── `roles/` 等は大元 canonical の中継地。正本は常に一つ、リンクで辿れる形を保つ
+- **canonical 中継** ── `roles/` 等は大元 canonical の中継地。正典は常に一つ、リンクで辿れる形を保つ
 - **冪等性** ── setup / install / auth bootstrap は再実行安全に書く
 - **graceful degradation** ── 構成要素の欠落(Linear token 無し等)は skip で吸収し、全体を止めない
 - **モデルレベル分離** ── 実装者(Codex)とレビュアー(Claude)を物理分離。自書きはフォールバック

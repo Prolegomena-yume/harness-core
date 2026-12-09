@@ -222,7 +222,7 @@ git add .claude/commands .claude/agents .cursor/rules
 git commit -m "feat(harness): 規範と人格を core へ配線"
 ```
 
-**codex 向けだけは symlink で配れない。**codex は**リポ配下の `.codex/` を読まない**(2026-08-16 実測)。唯一の codex 専用の口は `~/.codex/AGENTS.md` で、`CODEX_HOME` を動かせば位置は変えられるが `auth.json` ごと移るためリポには置けない。**したがって配置スクリプトで配る。**
+**codex 向けだけは symlink で配れない。**codex は**リポ配下の `.codex/` を読まない**(2026-08-16 実測)。唯一の codex 専用の入口は `~/.codex/AGENTS.md` で、`CODEX_HOME` を動かせば位置は変えられるが `auth.json` ごと移るためリポには置けない。**したがって配置スクリプトで配る。**
 
 ```bash
 bash .claude/_core/setup/install-codex-agents.sh
@@ -240,7 +240,7 @@ bash .claude/_core/setup/install-codex-agents.sh
 | `~/.codex/AGENTS.md` | **読む** | 読まない | ── |
 | `<repo>/CLAUDE.md` | 読まない | 読まない | **読む** |
 
-**共有の `AGENTS.md` にレビュー基準を書かない。**実装担当(grok)も読むので、**基準に合わせて書くようになりゲートの検出力が落ちる。**測る物差しを被測定者に見せてはいけない ── 役割ごとの基準は `orch/roles/` で起動時に焼くか、codex 専用の口へ置く。
+**共有の `AGENTS.md` にレビュー基準を書かない。**実装担当(grok)も読むので、**基準に合わせて書くようになりゲートの検出力が落ちる。**測る物差しを被測定者に見せてはいけない ── 役割ごとの基準は `orch/roles/` で起動時に焼くか、codex 専用の入口へ置く。
 
 **wrapper を置かない。**これは規約ではなく設計判断で、理由は2つ。
 

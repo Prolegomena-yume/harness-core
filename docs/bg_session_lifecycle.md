@@ -22,7 +22,7 @@ claude.exe daemon run --json-path ~/.claude/daemon.json   ← 監視役(supervis
     └ claude.exe --resume ~/.claude/projects/-tmp/<sessionId>.jsonl  ← 本体
 ```
 
-**正典はデーモンのメモリ側で、`state.json` はその写し。**
+**正典はデーモンのメモリ側で、`state.json` はそのミラー。**
 デーモンは制御ソケットを `/tmp/cc-daemon-1000/<hash>/control.sock` に張り、
 `state=running` の job を持ち続ける。
 
@@ -44,7 +44,7 @@ claude.exe daemon run --json-path ~/.claude/daemon.json   ← 監視役(supervis
 
 **`state.json` を手で書き換えても戻される。**
 `state` を `completed` にし `respawnFlags` を消して同時に kill しても、
-デーモンが `running` へ書き戻した。ファイルは写しなので、写しを直しても意味がない。
+デーモンが `running` へ書き戻した。ファイルはミラーなので、ミラーを直しても意味がない。
 
 **デーモンごと落とす手は有効だが、他の bg job を道連れにする。**
 デーモンは全 bg job の共通の親で、job 単位では分かれていない。

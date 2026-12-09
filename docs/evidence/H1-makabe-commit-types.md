@@ -6,7 +6,7 @@
 
 | 便 | run_dir | エンジン |
 |---|---|---|
-| musearch-yumemi-1(巡1) | `~/.codex-agents/runs/niekawa-20260920-220459-808462-32554` | kimi |
+| musearch-yumemi-1(ラウンド1) | `~/.codex-agents/runs/niekawa-20260920-220459-808462-32554` | kimi |
 | yumemi-gen-5 | `~/.codex-agents/runs/niekawa-20260921-014445-1035634-7936` | kimi |
 
 ## 型の定義
@@ -19,7 +19,7 @@
 
 ## 表(便 × 回)
 
-| 便 | 回 | 型 | 真壁の最終出力の末尾 | 木の状態 |
+| 便 | 回 | 型 | 真壁の最終出力の末尾 | worktree の状態 |
 |---|---|---|---|---|
 | musearch-yumemi-1 | a → a2 | **途中終了**(test PG 55466 が他 worktree の test に占有され migration で停止。a 自体は基線の commit `61bdeae` はあるが本題は未完) | a: `commit: 61bdeae1b6a0c1115f3b0fc4e9657b037e181486`(基線のみ)/ a2: `変更ファイル数: 32`、commit 行なし | a2 終了時点で未 commit の差分が worktree に残存 |
 | musearch-yumemi-1 | a2 → a3 | **指示の差し替え**(a.md は 9 手の詳細指示、a3.md は「真壁 A(仕上げ)── build / test / 記録 / commit」に圧縮、既に分かっている基線値を渡して仕上げだけを頼む形に変更) | a3: `変更ファイル数: 4`、commit 行なし(diff-stat のみ) | a3 終了時点でも未 commit |

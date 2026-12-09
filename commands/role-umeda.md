@@ -30,7 +30,7 @@ description: 梅田(デザイナー・版組み・広報)ロールに即時切�
 
 - 本コマンドは **main セッション**を梅田ロールへ切り替える用途(人見からの直接呼び出し、`/role-minase` と同じ形)
 - 大橋・麻布・鷹野からのサブエージェント委譲は別経路 ── `.claude/_core/agents/umeda.md`(Agent tool `subagent_type: umeda`)
-- 役員と話すマネージャーではない。Discord の口は持たない
+- 役員と話すマネージャーではない。Discord の窓口は持たない
 
 ## 関連
 

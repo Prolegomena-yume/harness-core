@@ -17,7 +17,7 @@
 | [codex/](codex/README.md) | 柏木・贄川・真壁・水無瀬の **Codex 起動契約**。人格ごとの sandbox と書き込み範囲 |
 | [agents/](agents/README.md) | 水無瀬・庵野の **Claude Agent tool 起動定義** |
 | `kimi/` | 贄川の **Kimi 起動契約**(主経路) |
-| [docs/delegation.md](docs/delegation.md) | **委譲手順の正典。**人格の表、1 便の流れ、枠の規則、起動の5点セット、P0/P1/P2 |
+| [docs/delegation.md](docs/delegation.md) | **委譲手順の正典。**人格の表、1 便の流れ、使用量上限の規則、起動の5点セット、P0/P1/P2 |
 | [docs/orchestration.md](docs/orchestration.md) + [orch/](orch/) | **実装層とレビュー層を逐次バトンで回す機構。**claude が叩くのは `orch.sh` 1行 |
 | [docs/bg_session_lifecycle.md](docs/bg_session_lifecycle.md) | **bg セッションの終わらせ方。**`kill` では蘇る |
 | `hooks/` | SessionStart hook(git / session / mirror / Neon / reminders を注入)と cloud の install |
