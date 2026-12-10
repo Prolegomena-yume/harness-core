@@ -6,7 +6,7 @@ usage() {
   cat <<'USAGE'
 使い方: genai.sh <in.md> <out.md> [--k3]
 
-源内[WT] の日本語リライト。Gemini 3.8 Flash (High)(agy)を既定、--k3 で Kimi K3 にフォールバックする。
+源内[WT] の日本語リライト。Gemini 4 Neon (High)(agy)を既定、--k3 で Kimi K3 にフォールバックする。
 commit しない、in / out 以外のファイルを書かない、出力を返すだけ。
 
   <in.md>    リライト対象。100KB を超えたら分割せず exit 2 で断る
@@ -15,7 +15,7 @@ commit しない、in / out 以外のファイルを書かない、出力を返�
   -h, --help この usage を表示
 
 指示文は固定:「日本語を整える、意味を変えない、Markdown 構造と code block を保つ、本文だけを返す」。
-agy は `agy -p "<本文>" --model gemini-3.8-flash-high --output-format json --dangerously-skip-permissions --disable-slash-commands`
+agy は `agy -p "<本文>" --model gemini-4-neon-high --output-format json --dangerously-skip-permissions --disable-slash-commands`
 を空の一時 cwd で走らせ、`.response` を out に書く。--k3 は agent-file で
 disallowedTools: [Bash, Write, Edit, Agent] を渡し、stream-json の最後の assistant content を取る。
 USAGE

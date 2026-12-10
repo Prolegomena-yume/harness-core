@@ -242,7 +242,7 @@ print(json.dumps({'role': 'meta', 'type': 'session.resume_hint', 'session_id': '
     assert result.returncode == 0, result.stderr
     data = json.loads(capture.read_text())
     assert data['argv'][0] == '-p'
-    assert data['argv'][2:] == ['--model', 'gemini-3.8-flash-high', '--output-format', 'json',
+    assert data['argv'][2:] == ['--model', 'gemini-4-neon-high', '--output-format', 'json',
                                '--dangerously-skip-permissions', '--disable-slash-commands']
     assert '日本語を整える、意味を変えない、Markdown 構造と code block を保つ、括弧で原文の語を添えない、本文だけを返す。' in data['prompt']
     assert 'some text with `code`' in data['prompt']
