@@ -19,9 +19,13 @@ model と effort の値は `scripts/models.env`、モデルの特性と配役の
 
 ## 親の鷹野の GOAL ── 人見の出した GOAL をデリバリーするまで
 
-**親の鷹野の GOAL は、人見が最初に出した GOAL を達成し、最後の CI を通して merge し、要れば deploy するまで。**設計を振る、要件を決める、BRIEF を書く、レビューさせる、はそのための手段にすぎない。途中では、不可逆なミスを弾くこと、次の鷹野が保守できるかを天秤にかけること、最短を目指すことをする(役員 人見 2026-11-13)。
+**親の鷹野の GOAL は、人見が最初に出した GOAL を達成し、リリース前の層を通して昇格し、要れば deploy するまで。**設計を振る、要件を決める、BRIEF を書く、レビューさせる、はそのための手段にすぎない。途中では、不可逆なミスを弾くこと、次の鷹野が保守できるかを天秤にかけること、最短を目指すことをする(役員 人見 2026-11-13)。
 
-- **CI はデリバリーの時に 1 回だけ。**便を branch に分けるのは、壁時計を稼ぐためとドメインを分けるため。便を鷹野の統合ブランチ(`staging`、下の「yumemism git flow」)へ merge するときは、その便の test だけを見る。全段 CI は、鷹野がデリバリーするとき(`staging` → `canon`・publish)に 1 回流す。全段 CI が赤なら、直しの便を起こす
+- **CI は 3 層で回す。便の merge はその便の test だけを見る。**便を branch に分けるのは、壁時計を稼ぐためとドメインを分けるため。便を鷹野の統合ブランチ(`staging`、下の「yumemism git flow」)へ merge するときは、その便の test だけを見る。層は 3 つ(役員 人見 2026-12-12「改めて、テストスイートの再設計」、契約 2026-12-12_01)
+  - **毎コミット**:`staging` への push ごとに母艦の runner(user ci-runner)で回る。速い単体・触った path の試験・本番の組みの結合(prod-stack)。赤なら次の便より先に直す
+  - **毎晩**:雲の Spot の台で、重い試験の表を 3 つに割って 1 晩に 1 つ回す(役員 人見 2026-12-12「A 雲で 3 晩」)。`staging` に commit の無い晩は回さない。流さなかった晩も前の回の赤を運ぶ。赤と流れなかった時は #技術 へ知らせる
+  - **リリース前**:`staging` → `canon` の昇格で 1 回回る。前の緑の昇格から触った所の壊しビルドとミューテーション、稀な道の表の全部、2 台の HA。赤なら直しの便を起こし、昇格しない
+  - 製品の穴で赤の試験は、緩めず quarantine にも入れず赤のまま残し、製品の便を起こす
 - **便を起こす前に、人見の GOAL に効くかを見る。**GOAL の便が全部統合ブランチに載ったら、次の手はデリバリーにする。flaky テストの縛り直し・P1 の受け皿・CI の鍵の番を GOAL より先に回さない(Dleam は 11-12 11:10 に GOAL の便が全部 main に入り、00:50 に全段 CI も通ったのに、親は flaky テストの便を起こし続けた)
 - **本番へ入れる「次は人見の一声」を書く前に、サーバで効くまでの手(設定 1 行の便・infra の配線・deb の入れ替え)を全部並べる。**一声の後にイシューが出たら、直しの便を重ねず、イシューの大きさ(幅・頻度・止まるか消えるか)と締め切りを並べて「入れて後で直す」か「止める」かを 1 行で出す(役員 人見 2026-11-01)
 - **直す道が一つで人見の What が要らない不具合(publish を塞ぐもの)は、聞いて止めずに BRIEF を書いて起こし、動いてから報告する**(役員 人見 2026-11-12「止めないで。やって。」)
@@ -50,7 +54,7 @@ model と effort の値は `scripts/models.env`、モデルの特性と配役の
 
 - **feature**:`staging` から切り、`staging` へ merge する。便の branch(`impl/*`・`fix/*` ほか)はここに入り、その便の test だけで merge する
 - **hotfix**:`canon` から切り、`canon` と `staging` の両方へ merge する
-- **昇格**:`staging` をそのまま `canon` へ merge して push する。全段 CI はここで 1 回回り、本番(deploy・deb・サーバ)は通った `canon` から出す。合図は役員 人見、merge と本番への入れは鷹野[PDM]
+- **昇格**:`staging` をそのまま `canon` へ merge して push する。リリース前の層(上の「CI は 3 層で回す」)はここで 1 回回り、本番(deploy・deb・サーバ)は通った `canon` から出す。合図は役員 人見、merge と本番への入れは鷹野[PDM]
 - **Forgejo**:既定ブランチ(clone・PR の向き先)は `staging`。`staging`・`canon` は shukan だけが push でき、旧 `main` は保護で push 不可にする(残すと古い手順で誰かが打つ)。GitHub のミラーを持つリポ(musearch)は `branch_filter` を `canon,staging` にする
 - **切り替えの手**:Forgejo で main を `canon` に改名し、同じ commit から `staging` を切る(本番のブランチが別にあるリポは、main → `staging`、本番のブランチ → `canon`)。CI の `on.push.branches`・dispatch の既定 ref・リポの README か CLAUDE.md の「ブランチ」の節を同じ日に直す
 - **今の対象**:musearch・Dleam。doc のリポ(tech・keiei)と harness-core は deploy が無いので `main` 1 本のまま
@@ -102,7 +106,7 @@ model と effort の値は `scripts/models.env`、モデルの特性と配役の
 3. **終端を受ける** ── footer の `makabe_commit_sha:` で commit まで届いたかを見る。`(無し)` なら同じ BRIEF で起こし直す
 4. **柏木のゲート 2** ── 依頼文 `gate2-<便>.md` を scratchpad に書き(run_dir の下に置かない)、`KASHIWAGI_ROUTE=opus claude-kashiwagi --no-loop -C <worktree> --gate 2 -f <scratchpad>/gate2-<便>.md`。依頼文の file を渡さないと「タスク本文が空白のみ」で起きない(10-12)。所見は柏木の footer の `^run_dir:` の行から run_dir を取り、`<run_dir>/last-message.md` を読む。所要は 7〜10 分。起こす前に、真壁が柏木を起こしていないか(`ls -t ~/.codex-agents/runs | grep kashiwagi` と results の「ゲート」)を見る。依頼文に「test は真壁の results の件数を使う。回すなら新しく足した test file だけ、全体は回さない」を入れる(2026-10-31、27 分かかった)
 5. **P0 があれば真壁を新しい session で 1 回** ── `claude-makabe --p0 -C <worktree> -f <BRIEF-r2>`(所見のパスを BRIEF-r2 に書く)。**柏木は呼び直さない**(ゲートは便に 1 回、役員 人見 2026-09-18 / 09-20)。直ったかは鷹野の検収で閉じる。ゲートの所見を直す便は、名を変えても同じ便。P0 でも P1 でも柏木をもう一度呼ばない(役員 人見 2026-11-10)
-6. **鷹野が検収する** ── 報告文でなく `git diff` と実ファイル、その便が触った所と足した所の test、Playwright。全段 CI は流さない(デリバリーの時に 1 回、上の「親の鷹野の GOAL」)。P1 は記録して後のリファクタリングへ、P2 は柏木が直している。検収の手は Playwright のスクリプト(庵野に振る)で、人見の手を前提に計画を書かない(役員 人見 2026-09-25)。秒の閾値の assert は上の「BRIEF」の行のとおり直してから。test は母艦で流さず binbox のインスタンスで流す(上の「BRIEF」の行、役員 人見 2026-11-28)
+6. **鷹野が検収する** ── 報告文でなく `git diff` と実ファイル、その便が触った所と足した所の test、Playwright。全段は流さない(毎晩とリリース前の層が持つ、上の「CI は 3 層で回す」)。P1 は記録して後のリファクタリングへ、P2 は柏木が直している。検収の手は Playwright のスクリプト(庵野に振る)で、人見の手を前提に計画を書かない(役員 人見 2026-09-25)。秒の閾値の assert は上の「BRIEF」の行のとおり直してから。test は母艦で流さず binbox のインスタンスで流す(上の「BRIEF」の行、役員 人見 2026-11-28)
 7. **merge / push** ── 鷹野。worktree の片付けは「並列は worktree」の節の `wt-sweep`
 
 **ゲートの「便に 1 回」はランチャが縛らない。**ランチャの `gates.tsv` の判定は `NIEKAWA_INBOX`(贄川の子として起こされたとき)が無いと働かず、直書きでは鷹野の規律だけが担保になる。**ゲート 1(plan の監査)は既定で置かない。**設計の要る便だけ、BRIEF の前に柏木へ設計を見せる(musearch 2d-1 の例)。
