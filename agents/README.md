@@ -4,6 +4,8 @@
 
 **例外: cloud セッション(`CLAUDE_CODE_REMOTE=true`)に限り、真壁と柏木を Claude のサブエージェントとして起こす**(役員 人見 2026-09-30「ローカルなら今まで通り、cloud の規則」)。定義は [../cloud/agents/](../cloud/agents/) に置き、本ディレクトリには置かない ── 母艦の探索に入れないため。cloud では SessionStart hook が `~/.claude/agents/` へ symlink を張り、母艦では PreToolUse の `Agent` hook が呼び出しを止める([../docs/cloud-session.md](../docs/cloud-session.md))。
 
+**母艦では、ここの定義を Agent tool でなく `claude-sub <agent>` で起こし、Claude Max の B に寄せる**(役員 人見 2026-12-13 全社通達。規則は [../docs/delegation.md](../docs/delegation.md)「クォータの規則」)。Agent tool で起こすのは cloud のセッションだけ。
+
 マネージャー(鷹野・大橋・麻布)が Claude 内サブエージェントへ委譲するときは、ここで定義した人格を明示指定する。生成物を「鷹野推奨」のような匿名帰属にせず、委譲先インスタンスを追跡可能にするための機構。
 
 | 人格 | 役 | `subagent_type` | model | 用途 | 定義 |

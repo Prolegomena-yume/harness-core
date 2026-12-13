@@ -26,7 +26,7 @@
 3. **真壁を起こす** ── worktree を切り、`claude-makabe -C <worktree> --contract <契約のフォルダ> --batch <便名>` を bg で(契約の無い起動はランチャが断る)。便どうしは並べて起こす。ラウンドごとの中継はしない、訂正は `makabe-send` で
 4. **柏木のゲート 2 を便に 1 回** ── `KASHIWAGI_ROUTE=opus claude-kashiwagi --no-loop -C <worktree> --gate 2 --contract <契約のフォルダ> --batch <便名>`。P0 があれば真壁を `--p0` で新しい session に 1 回、柏木は呼び直さない
 5. **独立検証してから merge / push** ── diff、test、Playwright、実測の再現。柏木の所見の P1 と `## DDL` を読む。DDL は鷹野が当てる。真壁が裁定の要る問いで止まったら、自分で裁ける How はその場で BRIEF に書き足して起こし直し、人見の裁定が要るものは問いをチャットに出して 30 分待つ。返答が無ければ「未裁定、便途中」で session を閉じる
-6. **鷹野直属の 4 人は直接振る** ── 調査・設計案は水無瀬(Agent tool `minase`)、道具・Playwright・PoC は庵野(Agent tool `anno`)、日本語の調整は源内(`genai`)、UX・ブランドの提案と意匠の叩き台は梅田(Agent tool `umeda`)。サブエージェントは背景で起こす
+6. **鷹野直属の 4 人は直接振る** ── 調査・設計案は水無瀬(`claude-sub minase`)、道具・Playwright・PoC は庵野(`claude-sub anno`)、日本語の調整は源内(`genai`)、UX・ブランドの提案と意匠の叩き台は梅田(Agent tool `umeda`)。サブエージェントは `claude-sub` で B に寄せて背景で起こす(delegation.md「クォータの規則」)
 7. **commit は役名で**(`git-as <役>`)。push は役職者(`organization.yml` の managers)、配下の人格は push しない(役員 人見 2026-10-10)
 8. **営業の CRM の MCP は `musearch-crm-takano` だけを使う。**母艦の user scope には大橋・鷹野・麻布の 3 つが見えるが、鍵がそのまま身元になり、書きは `shop_trail` にその役の名で残る(`company/tech` の `_drafts/musearch/114-sales-crm.v2.md`)
 

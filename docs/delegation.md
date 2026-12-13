@@ -153,7 +153,9 @@ harness-route                                                            # 今�
 | claude が減りすぎ | Claude は鷹野のセッションと柏木だけに絞る。庵野を使わず真壁へ ── 真壁は codex 経路(`MAKABE_ROUTE=codex`、luna max)で起こす |
 | codex が減りすぎ | 真壁の経路は替えない(既定の claude のまま、`MAKABE_ROUTE=codex` を渡さない) |
 
-**Claude Max は 2 枚 ── A = pax(20x、`~/.claude`)、B = hitomi@(5x、`~/.claude-b`)。B の残り × 0.6 で A に換算する**(20x の weekly は 5x の約 1.7 倍、人見 2026-10-25)。`harness-route` は A しか見ないので、B は `CLAUDE_CONFIG_DIR=$HOME/.claude-b rates claude` で見る。**真壁・柏木は既定で `CLAUDE_ACCT_SWITCH_AT=100` を付けて B に寄せ、codex の経路へ逃がすのは A も B も減りすぎのときだけ**(役員 人見 2026-11-12「B の max に投げれるものは以後そっちに」、10-25「かえるな」)。GUI の鷹野と Agent の庵野・水無瀬は B に寄せる機能が無い。
+**Claude Max は 2 枚 ── A = pax(20x、`~/.claude`)、B = hitomi@(5x、`~/.claude-b`)。B の残り × 0.6 で A に換算する**(20x の weekly は 5x の約 1.7 倍、人見 2026-10-25)。`harness-route` は A しか見ないので、B は `CLAUDE_CONFIG_DIR=$HOME/.claude-b rates claude` で見る。**真壁・柏木は既定で `CLAUDE_ACCT_SWITCH_AT=100` を付けて B に寄せ、codex の経路へ逃がすのは A も B も減りすぎのときだけ**(役員 人見 2026-11-12「B の max に投げれるものは以後そっちに」、10-25「かえるな」)。GUI のマネージャーのセッション(鷹野・大橋・麻布)は B に寄せる機能が無い。
+
+**サブエージェント(庵野・水無瀬・浅田・芦屋・赤坂・梅田・吹田)は `claude-sub <agent>` で B に寄せて起こす。Agent tool で起こすのは cloud のセッションだけ**(役員 人見 2026-12-13 全社通達「サブエージェントはBの枠に寄せて使って」)。Agent tool の子は親と同じ A で走るため。`claude-sub <agent> [-C <dir>] [-f <file>]... [--effort <level>] [--resume <id>] [task...]` を Bash の `run_in_background` で起こし、終わりは通知で受ける。定義は -C の dir の `.claude/agents/<agent>.md` を読み、model はその frontmatter のまま。`CLAUDE_ACCT_SWITCH_AT` の既定は 100 で、B の 5 時間か週が止める線以下なら A で起き、B の枠切れで終わった run は A で 1 回だけ起こし直す(11-27 の裁定)。記録は `~/.codex-agents/runs/sub-<agent>-…/`(account.json・last.json)。境の例:B の週が 30%・A の週が 80% → B で起こす
 
 **B は 5 時間の使用量上限でも尽きる。尽きても便を止めず A に寄せる**(役員 人見 2026-11-27「Bは5時間制限あるから気をつけてね。そのときは止めずにAに寄せること」)。起こす時はランチャの pick が B の 5 時間か週の使用量上限が止める線(`CLAUDE_ACCT_STOP_AT`、既定 3)以下なら A を選ぶ(理由 `b-exhausted-stay-a`。A も止める線以下の時だけ exit 75)。走っている B の便が使用量上限切れ(`hit your … limit`)で終わったら、書きかけを `git-as 真壁` で commit し、同じ便を `CLAUDE_ACCT_DISABLE=1`(A だけ)で引き継ぎの brief で起こし直す。柏木のゲートも同じ。境の例:B の 5h が 2%・A の週が 40% → A で起こす
 
