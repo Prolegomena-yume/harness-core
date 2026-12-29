@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo '使い方: git-as <takano|minase|kashiwagi|makabe|niekawa|anno|gennai|omuro|ohashi|azabu|kagami|sakurai|yamashita|asada|ashiya|akasaka|umeda|shiraishi|suita|鷹野|水無瀬|柏木|真壁|贄川|庵野|源内|御室|大橋|麻布|加賀美|桜井|山下|浅田|芦屋|赤坂|梅田|白石|吹田> <git 引数...>'; }
+usage() { echo '使い方: git-as [--force|--allow-untouched] <takano|minase|kashiwagi|makabe|niekawa|anno|gennai|omuro|ohashi|azabu|kagami|sakurai|yamashita|asada|ashiya|akasaka|umeda|shiraishi|suita|鷹野|水無瀬|柏木|真壁|贄川|庵野|源内|御室|大橋|麻布|加賀美|桜井|山下|浅田|芦屋|赤坂|梅田|白石|吹田> <git 引数...>'; }
 if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then usage; exit 0; fi
+if [ "${1:-}" = --force ] || [ "${1:-}" = --allow-untouched ]; then shift; fi
 [ "$#" -ge 2 ] || { usage >&2; exit 2; }
 case "$1" in
   takano|鷹野) persona=takano; role_name=鷹野 ;;
