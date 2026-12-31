@@ -10,9 +10,13 @@
      または環境変数 `HARNESS_ALLOW_UNTOUCHED=1` で未編集ファイル混入チェックのみ解除
      (worktree 整理の明示指示用。役名強制は維持)。
 2. PostToolUse / PreToolUse / PreInvocation / SessionStart:
-   - 各リポごとに「本セッションで触ったファイル(session_touched)」と
-     「このターンで触ったファイル(turn_touched)」を追跡する。
-   - 単なる `git add` による staging は worktree 内容が変わらないため「触った」に含めない。
+   - 各リポごとに「本セッションで自コンテクストが編集・作成したファイル(session_touched)」と
+     「このターンで自コンテクストが編集・作成したファイル(turn_touched)」を追跡する。
+   - 追跡対象は自コンテクストの書き込み系ツール(write_file / edit_file 等)の引数パス、
+     および run_command 内の明示的なファイル書き込み操作(出力リダイレクト・cp/mv/rm/touch/tee/git rm/git mv 等)のみ。
+   - ツール実行前後の `git status` 全リポスナップショット差分は使わない
+     (並行稼働中の別セッションが書き出したファイルを誤検知・巻き込みしないため。役員 人見 2026-12-29 指示)。
+   - 単なる `git add` による staging は「編集」に含めない。
 3. Stop:
    - このターンで触ったファイルのうち未コミットが残っていれば
      `{"decision": "continue", "reason": "..."}` を返し、確認を求めず対象ファイルだけ
@@ -347,6 +351,15 @@ def ensure_repo(state, repo_root):
     state["turn_touched"].setdefault(repo_root, [])
 
 
+def normalize_rel_path(p):
+    """リポ相対パスを正規化する。先頭の `./` だけを落とし、`.claude/...` のドットは保持する。"""
+    norm = str(p).replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    norm = norm.lstrip("/").rstrip("/")
+    return "" if norm == "." else norm
+
+
 def mark_touched(state, repo_root, rel_paths):
     if not repo_root or not rel_paths:
         return
@@ -354,7 +367,7 @@ def mark_touched(state, repo_root, rel_paths):
     st_set = set(state["session_touched"][repo_root])
     tt_set = set(state["turn_touched"][repo_root])
     for p in rel_paths:
-        norm = p.replace("\\", "/").lstrip("./").rstrip("/")
+        norm = normalize_rel_path(p)
         if not norm:
             continue
         st_set.add(norm)
@@ -416,6 +429,7 @@ class Scanner:
     def __init__(self, s):
         self.s = s
         self.segs = []  # [(words, raw)]
+        self.redir_outs = []  # [(seg_index, target_word)]
 
     def dquote(self, i, cur):
         s, n = self.s, len(self.s)
@@ -454,14 +468,17 @@ class Scanner:
             raise ParseError("unterminated backtick")
         sub = Scanner(s[i + 1:j].replace("\\`", "`"))
         sub.run(0)
+        base_idx = len(self.segs)
         self.segs.extend(sub.segs)
+        for si, tgt in sub.redir_outs:
+            self.redir_outs.append((base_idx + si, tgt))
         return j + 1
 
     def run(self, i, nested=False):
         s, n = self.s, len(self.s)
         words = []
         cur = []
-        st = {"inword": False, "redir": False, "start": i}
+        st = {"inword": False, "redir": False, "redir_out": False, "start": i}
         heredocs = []
         depth = 0
 
@@ -469,7 +486,10 @@ class Scanner:
             if st["inword"]:
                 w = "".join(cur)
                 if st["redir"]:
+                    if st["redir_out"]:
+                        self.redir_outs.append((len(self.segs), w))
                     st["redir"] = False
+                    st["redir_out"] = False
                 else:
                     words.append(w)
             cur.clear()
@@ -478,6 +498,7 @@ class Scanner:
         def flush_seg(end):
             flush_word()
             st["redir"] = False
+            st["redir_out"] = False
             if words:
                 self.segs.append((list(words), s[st["start"]:end].strip()))
                 words.clear()
@@ -589,8 +610,10 @@ class Scanner:
             if c in "<>" or (c == "&" and s.startswith("&>", i)):
                 redirect_prefix()
                 m = re.compile(r"&>>|&>|>>|>&|<&|>\||<>|>|<").match(s, i)
+                op = m.group(0)
                 i = m.end()
                 st["redir"] = True
+                st["redir_out"] = op in (">", ">>", ">|", "&>", "&>>", "<>")
                 continue
             if c in ";|&()":
                 flush_seg(i)
@@ -1260,11 +1283,190 @@ def handle_pre_invocation(payload):
     emit({})
 
 
+def extract_command_edited_files(command_str, base_cwd, depth=0):
+    """run_command のコマンドラインから自コンテクストが明示的に作成・編集・削除した
+    ファイルパス候補を {repo_root: set(rel_paths)} で抽出する。
+    並行稼働中の別セッションが書いたファイルを拾わないよう git status 差分は使わない。
+    """
+    out = {}
+    if not command_str or depth > MAX_DEPTH:
+        return out
+    try:
+        sc = Scanner(command_str)
+        sc.run(0)
+    except ParseError:
+        return out
+
+    def record(cur_dir, raw_path):
+        if not raw_path or raw_path == "-" or raw_path.startswith("/dev/"):
+            return
+        if "SUBST" in raw_path or any(ch in raw_path for ch in "*?[$"):
+            return
+        full = resolve_dir(cur_dir, raw_path)
+        rr = find_repo_root(full)
+        if not rr:
+            return
+        rel = to_repo_rel(rr, cur_dir, full)
+        if rel:
+            norm = normalize_rel_path(rel)
+            if norm:
+                out.setdefault(rr, set()).add(norm)
+
+    cur_dir = base_cwd or os.getcwd()
+    redirs_by_seg = {}
+    for si, tgt in sc.redir_outs:
+        redirs_by_seg.setdefault(si, []).append(tgt)
+
+    for idx, (words, _raw) in enumerate(sc.segs):
+        for tgt in redirs_by_seg.get(idx, []):
+            record(cur_dir, tgt)
+        w, envs = strip_prefix_with_env(words)
+        if not w:
+            continue
+        cmd0 = os.path.basename(w[0])
+        if cmd0 == "cd" and len(w) >= 2 and not w[1].startswith("-"):
+            cur_dir = resolve_dir(cur_dir, w[1])
+            continue
+        if cmd0 in SHELLS:
+            for k, a in enumerate(w[1:], 1):
+                if a.startswith("-") and not a.startswith("--") and "c" in a and k + 1 < len(w):
+                    sub_out = extract_command_edited_files(w[k + 1], cur_dir, depth + 1)
+                    for rr, ps in sub_out.items():
+                        out.setdefault(rr, set()).update(ps)
+            continue
+        if cmd0 == "eval":
+            sub_out = extract_command_edited_files(" ".join(w[1:]), cur_dir, depth + 1)
+            for rr, ps in sub_out.items():
+                out.setdefault(rr, set()).update(ps)
+            continue
+
+        inv = extract_git_invocation(w, envs)
+        if inv:
+            eff_dir = cur_dir
+            for cd_arg in inv["c_dirs"]:
+                eff_dir = resolve_dir(eff_dir, cd_arg)
+            if inv["sub"] in ("rm", "mv"):
+                after_dd = False
+                for a in inv["args"]:
+                    if not after_dd and a == "--":
+                        after_dd = True
+                        continue
+                    if not after_dd and a.startswith("-"):
+                        continue
+                    record(eff_dir, a)
+            continue
+
+        if cmd0 in ("touch", "rm", "tee"):
+            after_dd = False
+            vflags = {"-d", "-r", "-t"} if cmd0 == "touch" else set()
+            i = 1
+            while i < len(w):
+                a = w[i]
+                if not after_dd and a == "--":
+                    after_dd = True
+                    i += 1
+                    continue
+                if not after_dd and a in vflags:
+                    i += 2
+                    continue
+                if not after_dd and a.startswith("-"):
+                    i += 1
+                    continue
+                record(cur_dir, a)
+                i += 1
+        elif cmd0 in ("cp", "mv"):
+            after_dd = False
+            target_dir = None
+            pos = []
+            i = 1
+            while i < len(w):
+                a = w[i]
+                if not after_dd and a == "--":
+                    after_dd = True
+                    i += 1
+                    continue
+                if not after_dd and a in ("-t", "--target-directory") and i + 1 < len(w):
+                    target_dir = w[i + 1]
+                    i += 2
+                    continue
+                if not after_dd and a.startswith("-"):
+                    i += 1
+                    continue
+                pos.append(a)
+                i += 1
+            if target_dir:
+                for src in pos:
+                    if cmd0 == "mv":
+                        record(cur_dir, src)
+                    record(cur_dir, os.path.join(target_dir, os.path.basename(src.rstrip("/"))))
+            elif len(pos) >= 2:
+                dst = pos[-1]
+                dst_full = resolve_dir(cur_dir, dst)
+                for src in pos[:-1]:
+                    if cmd0 == "mv":
+                        record(cur_dir, src)
+                    if os.path.isdir(dst_full):
+                        record(cur_dir, os.path.join(dst, os.path.basename(src.rstrip("/"))))
+                    else:
+                        record(cur_dir, dst)
+        elif cmd0 == "sed":
+            has_inplace = False
+            after_dd = False
+            pos = []
+            i = 1
+            while i < len(w):
+                a = w[i]
+                if not after_dd and a == "--":
+                    after_dd = True
+                    i += 1
+                    continue
+                if not after_dd and (a == "-i" or a.startswith("-i") or a.startswith("--in-place")):
+                    has_inplace = True
+                    i += 1
+                    continue
+                if not after_dd and a in ("-e", "-f"):
+                    i += 2
+                    continue
+                if not after_dd and a.startswith("-"):
+                    i += 1
+                    continue
+                pos.append(a)
+                i += 1
+            if has_inplace:
+                # -e/-f が無い場合 pos[0] はスクリプト本体
+                used_ef = any(x in ("-e", "-f") for x in w[1:])
+                files = pos if used_ef else pos[1:]
+                for f in files:
+                    record(cur_dir, f)
+
+    # 末尾セグメント直後のリダイレクト(コマンド単語なし)
+    for si, tgts in redirs_by_seg.items():
+        if si >= len(sc.segs):
+            for tgt in tgts:
+                record(cur_dir, tgt)
+    return out
+
+
+def extract_patch_paths(targs):
+    """apply_patch 等のパッチ本文から編集対象パスを抽出する。"""
+    paths = []
+    for key in ("Patch", "patch", "Input", "input", "Content", "content"):
+        val = targs.get(key)
+        if not isinstance(val, str) or not val:
+            continue
+        for m in re.finditer(r"^\*\*\* (?:Update|Add|Delete|Move to) File:\s*(.+?)\s*$", val, re.M):
+            paths.append(m.group(1))
+        for m in re.finditer(r"^\+\+\+\s+(?:b/)?([^\t\r\n]+)", val, re.M):
+            p = m.group(1).strip()
+            if p and p != "/dev/null":
+                paths.append(p)
+    return paths
+
+
 def handle_pre_tool_use(payload):
     tc = payload.get("toolCall") or {}
     tname = str(tc.get("name") or "")
     targs = tc.get("args") or {}
-    tid = str(tc.get("id") or "default")
 
     if tname in READONLY_TOOLS:
         emit({})
@@ -1295,15 +1497,6 @@ def handle_pre_tool_use(payload):
                     emit({"decision": "deny", "reason": boundary_err})
                     return
 
-        # 引数パスが明示される書き込みツール(write_file / edit_file 等)は
-        # PostToolUse で引数パスを直接記録するため全リポスナップショットを省略して高速化
-        if tname not in WRITE_TOOLS or not any(isinstance(targs.get(k), str) and targs.get(k) for k in PATH_ARG_KEYS):
-            snaps = {}
-            for rr in list(state["repos"]):
-                if os.path.isdir(rr):
-                    snaps[rr] = snapshot_repo(rr)
-            state["pre_snapshots"][tid] = snaps
-
     emit({})
 
 
@@ -1311,43 +1504,46 @@ def handle_post_tool_use(payload):
     tc = payload.get("toolCall") or {}
     tname = str(tc.get("name") or "")
     targs = tc.get("args") or {}
-    tid = str(tc.get("id") or "default")
 
     if tname in READONLY_TOOLS:
         emit({})
         return
 
     with LockedState(payload) as state:
-        pre = state["pre_snapshots"].pop(tid, {})
-        # 書き込み系ツール引数から直接パスを拾う
+        cwd = payload.get("cwd") or ""
+
+        # 1. 書き込み系ツール引数から自コンテクストが編集・作成したパスを直接記録
         if tname in WRITE_TOOLS and isinstance(targs, dict):
-            cwd = payload.get("cwd") or ""
+            direct_paths = []
             for k in PATH_ARG_KEYS:
                 v = targs.get(k)
                 if isinstance(v, str) and v:
-                    full = v if os.path.isabs(v) else (os.path.join(cwd, v) if cwd else v)
-                    rr = find_repo_root(full)
-                    if rr:
-                        ensure_repo(state, rr)
-                        rel = to_repo_rel(rr, cwd or rr, full)
-                        if rel:
-                            mark_touched(state, rr, [rel])
+                    direct_paths.append(v)
+            if tname == "apply_patch":
+                direct_paths.extend(extract_patch_paths(targs))
+            for v in direct_paths:
+                full = v if os.path.isabs(v) else (os.path.join(cwd, v) if cwd else v)
+                rr = find_repo_root(full)
+                if rr:
+                    ensure_repo(state, rr)
+                    rel = to_repo_rel(rr, cwd or rr, full)
+                    if rel:
+                        mark_touched(state, rr, [rel])
 
-        # 新規発見リポも追加
-        for rr in discover_repos_from_payload(payload, targs):
-            ensure_repo(state, rr)
-
-        # スナップショット差分で worktree 変更ファイルを捕捉
-        for rr in list(state["repos"]):
-            if not os.path.isdir(rr):
-                continue
-            before = pre.get(rr)
-            if before is None:
-                continue
-            after = snapshot_repo(rr)
-            changed = diff_snapshots(before, after)
-            if changed:
-                mark_touched(state, rr, changed)
+        # 2. run_command 内の明示的なファイル操作(出力リダイレクト・cp/mv/rm/touch/tee/sed -i/git rm/git mv)のみ記録
+        #    全リポの git status スナップショット差分は使わない(別セッションの並行書き出しを誤検知しないため)
+        if tname == "run_command" and isinstance(targs, dict):
+            cmd = str(targs.get("CommandLine") or targs.get("command") or "")
+            if cmd:
+                edited = extract_command_edited_files(cmd, cwd)
+                for rr, rels in edited.items():
+                    if not os.path.isdir(rr):
+                        continue
+                    smap = get_status_map(rr)
+                    # 実リポ上で dirty になっているパスだけ確定記録(存在しない・変更なしのゴミを除外)
+                    confirmed = [p for p in rels if p in smap]
+                    if confirmed:
+                        mark_touched(state, rr, confirmed)
 
     emit({})
 
